@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#3a3833">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./assets/icon-192.png">
+<title>释放目标本</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --bg:#f6f4ef;
+    --card:#ffffff;
+    --ink:#2b2a27;
+    --sub:#8a857c;
+    --line:#e8e3d8;
+    --accent:#3a3833;
+  }
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    min-height:100vh;
+  }
+  .wrap{ max-width:480px; margin:0 auto; padding:20px 18px 40px; }
+
+  .view{ display:none; animation:fade .18s ease; }
+  .view.active{ display:block; }
+  @keyframes fade{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;} }
+
+  .topbar{ display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+  .back{
+    border:1px solid var(--line); background:var(--card); border-radius:10px;
+    width:38px; height:38px; font-size:18px; color:var(--ink); cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .topbar h1{ font-size:19px; font-weight:600; flex:1; }
+
+  .brand{ padding:10px 0 18px; }
+  .brand h1{ font-size:24px; font-weight:700; letter-spacing:1px; }
+  .brand p{ font-size:13px; color:var(--sub); margin-top:6px; }
+
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:18px; margin-bottom:18px;
+  }
+  .card h2{ font-size:15px; font-weight:600; margin-bottom:14px; }
+  label{ display:block; font-size:12px; color:var(--sub); margin:10px 0 6px; }
+  input[type=text], input[type=date], textarea{
+    width:100%; border:1px solid var(--line); background:#fbfaf7; border-radius:10px;
+    padding:12px 13px; font-size:15px; color:var(--ink); font-family:inherit; outline:none;
+  }
+  input:focus, textarea:focus{ border-color:var(--accent); }
+
+  .btn-check{
+    border:1.5px solid var(--line); background:var(--card); border-radius:12px;
+    padding:9px 13px; font-size:13px; color:var(--ink); cursor:pointer; white-space:nowrap;
+  }
+  .btn-check.on{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn{
+    border:none; background:var(--accent); color:#fff; border-radius:12px;
+    padding:13px 16px; font-size:15px; font-weight:600; cursor:pointer; width:100%;
+    margin-top:14px;
+  }
+  .btn.ghost{ background:transparent; color:var(--ink); border:1px solid var(--line); }
+  .btn.row2{ margin-top:10px; }
+
+  /* 历史列表 */
+  .list-item{
+    background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:15px 16px; margin-bottom:12px; cursor:pointer; position:relative;
+  }
+  .list-item .title{ font-size:16px; font-weight:600; margin-bottom:5px; line-height:1.4; }
+  .list-item .meta{ font-size:12px; color:var(--sub); }
+  .list-item.done .title{ text-decoration:line-through; color:var(--sub); }
+  .check{
+    width:26px; height:26px; border-radius:50%; border:1.5px solid var(--line);
+    background:#fbfaf7; cursor:pointer; flex:none; display:flex; align-items:center;
+    justify-content:center; font-size:15px; color:transparent; margin-right:12px;
+  }
+  .check.on{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .list-head{ display:flex; align-items:flex-start; }
+  .list-main{ flex:1; }
+  .done-tag{ font-size:11px; color:#5a8a5a; margin-left:6px; }
+  .dots{ display:flex; gap:6px; margin-top:10px; }
+  .dot{ width:8px; height:8px; border-radius:50%; background:var(--line); }
+  .dot.on{ background:var(--accent); }
+  .del{
+    position:absolute; right:14px; bottom:14px; border:none; background:none;
+    color:var(--sub); font-size:13px; cursor:pointer; padding:4px 6px;
+  }
+  .empty{ text-align:center; color:var(--sub); font-size:13px; padding:30px 0; }
+
+  /* 四格 */
+  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .cell{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    min-height:170px; padding:16px; cursor:pointer; display:flex; flex-direction:column;
+    transition:transform .12s ease;
+  }
+  .cell:active{ transform:scale(.97); }
+  .cell .tag{ font-size:11px; color:var(--sub); letter-spacing:1px; margin-bottom:8px; }
+  .cell .ct{ font-size:15px; font-weight:600; margin-bottom:10px; line-height:1.4; }
+  .cell .pv{ font-size:13px; color:var(--sub); line-height:1.6; white-space:pre-wrap;
+    overflow:hidden; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; }
+  .cell .pv.empty{ color:#c6c1b6; }
+  .cell .n{ margin-top:auto; font-size:11px; color:var(--sub); padding-top:10px; }
+
+  .guide{
+    background:#fbfaf7; border:1px dashed var(--line); border-radius:12px;
+    padding:12px 13px; font-size:13px; color:var(--sub); line-height:1.7; margin-bottom:12px;
+  }
+  textarea{ min-height:280px; resize:none; line-height:1.7; }
+  .hint{ font-size:12px; color:var(--sub); margin-top:10px; line-height:1.6; }
+  .hidden-file{ display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== 视图：目标本首页 ===== -->
+  <section id="view-home" class="view active">
+    <div class="brand">
+      <h1>释放目标本</h1>
+      <p>设定一个目标，分成四格，逐格记录与释放。</p>
+    </div>
+
+    <div class="card">
+      <h2>新建目标</h2>
+      <label>写下你想设定的目标</label>
+      <input type="text" id="new-title" placeholder="例如：事业升职加薪、体重到 50kg…">
+      <label>日期</label>
+      <input type="date" id="new-date">
+      <button class="btn" onclick="createGoal()">创建目标</button>
+    </div>
+
+    <div class="card">
+      <h2>过去的目标</h2>
+      <div id="history-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>备份与恢复</h2>
+      <p class="hint" style="margin:0 0 6px;">建议定期导出备份，清理浏览器或换手机时可用备份文件恢复。</p>
+      <button class="btn ghost" onclick="exportData()">导出备份（JSON 文件）</button>
+      <button class="btn ghost row2" onclick="document.getElementById('import-file').click()">导入备份</button>
+      <input type="file" id="import-file" class="hidden-file" accept="application/json,.json" onchange="importData(event)">
+    </div>
+  </section>
+
+  <!-- ===== 视图：四格详情 ===== -->
+  <section id="view-grid" class="view">
+    <div class="topbar">
+      <button class="back" onclick="goHome()">←</button>
+      <h1 id="grid-title"></h1>
+      <button class="btn-check" id="done-btn" onclick="toggleDone(currentId)">✓ 落地</button>
+    </div>
+    <div class="grid" id="grid-cells"></div>
+  </section>
+
+  <!-- ===== 视图：单格编辑 ===== -->
+  <section id="view-edit" class="view">
+    <div class="topbar">
+      <button class="back" onclick="backToGrid()">←</button>
+      <h1 id="edit-title"></h1>
+    </div>
+    <div class="guide" id="edit-guide"></div>
+    <textarea id="edit-content" placeholder="在这里写下你的感受…"></textarea>
+    <div class="hint" id="edit-hint"></div>
+    <button class="btn" onclick="saveEdit()">保存</button>
+    <button class="btn ghost" onclick="backToGrid()">取消</button>
+  </section>
+
+</div>
+
+<script>
+/* ============ 数据层 ============ */
+const STORE_KEY = "release_goal_book_v1";
+
+const CELLS = [
+  { key:"goal",       tag:"第一格", title:"目标 & 日期",
+    guide:"写下你具体想要的目标、日期，以及它在你心里的位置。",
+    hint:"可以写：目标是什么、希望什么时候达成、想到它时身体哪里有反应。" },
+  { key:"gain",       tag:"第二格", title:"得到目标 · 释放",
+    guide:"想象目标已经实现，写下得到之后的感受；再看着这些感受，让它们自然松开。",
+    hint:"可以写：得到时我是什么心情？兴奋、踏实、被认可？我愿意放下对这份结果的紧抓吗？" },
+  { key:"loss",       tag:"第三格", title:"失去目标 · 接受",
+    guide:"想象目标没有实现，写下失去之后的感受；再看着这些感受，允许它们存在、自然流过。",
+    hint:"可以写：没得到时我害怕什么？失落、不甘、被否定？我能不能允许事情就这样发生？" },
+  { key:"gratitude",  tag:"第四格", title:"感恩",
+    guide:"写下此刻值得感恩的人、事、物，以及已经拥有的一切。",
+    hint:"可以写：感谢自己一直在努力，感谢身边的人，感谢今天平安的呼吸。" }
+];
+
+function loadAll(){
+  try{ return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }
+  catch(e){ return []; }
+}
+function saveAll(list){ localStorage.setItem(STORE_KEY, JSON.stringify(list)); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+
+let currentId = null;
+let currentCell = null;
+
+/* ============ 渲染：首页 ============ */
+function renderHome(){
+  const list = loadAll();
+  const box = document.getElementById("history-list");
+  box.innerHTML = "";
+  if(list.length === 0){
+    box.innerHTML = '<div class="empty">还没有记录，先在上方新建一个目标吧。</div>';
+    return;
+  }
+  list.forEach(it=>{
+    const done = !!it.done;
+    const div = document.createElement("div");
+    div.className = "list-item" + (done ? " done" : "");
+    div.innerHTML = `
+      <div class="list-head">
+        <div class="check ${done?"on":""}">✓</div>
+        <div class="list-main">
+          <div class="title"></div>
+          <div class="meta">${it.date || ""}${done?'<span class="done-tag">· 已落地</span>':""}</div>
+          <div class="dots">${CELLS.map(c=>`<span class="dot ${(it[c.key]||"").trim()?"on":""}"></span>`).join("")}</div>
+        </div>
+      </div>
+      <button class="del" data-id="${it.id}">删除</button>`;
+    div.querySelector(".title").textContent = it.title || "（未命名目标）";
+    div.onclick = ()=> openGoal(it.id);
+    div.querySelector(".check").onclick = (e)=>{ e.stopPropagation(); toggleDone(it.id); };
+    div.querySelector(".del").onclick = (e)=>{ e.stopPropagation(); delGoal(it.id); };
+    box.appendChild(div);
+  });
+}
+
+function createGoal(){
+  const title = document.getElementById("new-title").value.trim();
+  const date = document.getElementById("new-date").value || todayStr();
+  if(!title){ alert("先写下你的目标"); return; }
+  const list = loadAll();
+  const item = {
+    id: Date.now(),
+    title, date,
+    goal: title, gain:"", loss:"", gratitude:"",
+    done: false,
+    createdAt: Date.now()
+  };
+  list.unshift(item);
+  saveAll(list);
+  document.getElementById("new-title").value = "";
+  openGoal(item.id);
+}
+
+function delGoal(id){
+  if(!confirm("确定删除这个目标及其全部记录吗？")) return;
+  saveAll(loadAll().filter(x=>x.id !== id));
+  renderHome();
+}
+
+function toggleDone(id){
+  const list = loadAll();
+  const it = list.find(x=>x.id === id);
+  if(!it) return;
+  it.done = !it.done;
+  saveAll(list);
+  if(currentId === id) openGoal(id); else renderHome();
+}
+
+/* ============ 渲染：四格 ============ */
+function openGoal(id){
+  currentId = id;
+  const it = loadAll().find(x=>x.id === id);
+  if(!it){ goHome(); return; }
+  document.getElementById("grid-title").textContent = it.title || "目标";
+  const doneBtn = document.getElementById("done-btn");
+  doneBtn.classList.toggle("on", !!it.done);
+  doneBtn.textContent = it.done ? "✓ 已落地" : "✓ 落地";
+  const box = document.getElementById("grid-cells");
+  box.innerHTML = "";
+  CELLS.forEach(c=>{
+    const val = (it[c.key]||"").trim();
+    const div = document.createElement("div");
+    div.className = "cell";
+    div.innerHTML = `
+      <div class="tag">${c.tag}</div>
+      <div class="ct">${c.title}</div>
+      <div class="pv ${val?"":"empty"}">${val ? escapeHtml(val) : "点这里记录…"}</div>
+      <div class="n">${val ? "已填写" : "待填写"}</div>`;
+    div.onclick = ()=> openEdit(c.key);
+    box.appendChild(div);
+  });
+  showView("view-grid");
+}
+
+/* ============ 渲染：编辑 ============ */
+function openEdit(key){
+  currentCell = key;
+  const it = loadAll().find(x=>x.id === currentId);
+  const c = CELLS.find(x=>x.key === key);
+  document.getElementById("edit-title").textContent = c.title;
+  document.getElementById("edit-guide").textContent = c.guide;
+  document.getElementById("edit-hint").textContent = c.hint;
+  document.getElementById("edit-content").value = it ? (it[key]||"") : "";
+  showView("view-edit");
+}
+
+function saveEdit(){
+  const list = loadAll();
+  const it = list.find(x=>x.id === currentId);
+  if(!it){ return; }
+  it[currentCell] = document.getElementById("edit-content").value;
+  saveAll(list);
+  backToGrid();
+}
+
+/* ============ 备份 / 恢复 ============ */
+function exportData(){
+  const data = { app:"release-goal-book", version:1, exportedAt:new Date().toISOString(), records:loadAll() };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type:"application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const stamp = todayStr();
+  a.href = url;
+  a.download = `目标本备份-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function importData(ev){
+  const file = ev.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const data = JSON.parse(reader.result);
+      const records = Array.isArray(data) ? data : data.records;
+      if(!Array.isArray(records)) throw new Error("格式不正确");
+      if(!confirm(`将导入 ${records.length} 条记录，覆盖当前本地记录，确定继续？`)) return;
+      saveAll(records);
+      renderHome();
+      alert("恢复完成");
+    }catch(e){
+      alert("导入失败：备份文件格式不正确");
+    }
+    ev.target.value = "";
+  };
+  reader.readAsText(file);
+}
+
+/* ============ 视图切换 ============ */
+function showView(name){
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  document.getElementById(name).classList.add("active");
+  window.scrollTo(0,0);
+}
+function goHome(){ renderHome(); showView("view-home"); }
+function backToGrid(){ openGoal(currentId); }
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+}
+
+/* ============ PWA 注册（file:// 或非 HTTPS 下静默失败） ============ */
+if("serviceWorker" in navigator && location.protocol !== "file:"){
+  window.addEventListener("load", ()=>{
+    navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  });
+}
+
+/* 初始化 */
+document.getElementById("new-date").value = todayStr();
+renderHome();
+</script>
+</body>
+</html>
